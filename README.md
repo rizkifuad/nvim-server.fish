@@ -45,11 +45,14 @@ v [OPTIONS] [SESSION]
   `v:this_session` pointing at the file so
   [mini.sessions](https://github.com/echasnovski/mini.sessions) keeps
   autowriting it.
-- A new server is started with `--headless`, in its own session via `setsid`
-  (falling back to `nohup`), so it does not share the terminal that spawned it
-  and does not take a `SIGHUP` when that terminal closes. `v` waits for the
-  socket to accept connections before attaching, and prints the tail of the
-  server's startup log if it never does.
+- A new server is started with `--headless` in the background, under `setsid` so
+  it lands in a session of its own and keeps listening when the terminal that
+  spawned it closes. `disown` alone would only cover the case of `v` typed at an
+  interactive prompt; under `setsid` the server also survives when `v` is run
+  from a launcher or `fish -c`, where background jobs share the shell's process
+  group. Without `setsid` on `PATH` it falls back to plain `disown`.
+- `v` waits for the socket to accept connections before attaching, and prints the
+  tail of the server's startup log if it never does.
 
 Tab completion lists saved sessions and live servers with their state:
 

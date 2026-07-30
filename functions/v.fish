@@ -48,10 +48,9 @@ function v -d "Create or attach to a named nvim server session"
 
   if not __v_server_start $socket $session_file
     echo "v: nvim server on $socket did not come up" >&2
-    set -l log (__v_server_log $socket)
-    if test -s "$log"
-      echo "v: last output from $log:" >&2
-      tail -n 20 -- "$log" >&2
+    if test -s $socket.log
+      echo "v: last output from $socket.log:" >&2
+      tail -n 20 -- $socket.log >&2
     end
     return 1
   end
