@@ -5,8 +5,9 @@ function v -d "Create or attach to a named nvim server session"
   if set -q _flag_help
     echo "Usage: v [OPTIONS] [SESSION]"
     echo
-    echo "Attach to the nvim server listening on $(__v_socket_prefix)SESSION, or"
-    echo "start one if it is not running. SESSION defaults to $(__v_default_session)."
+    echo "Attach a UI to the nvim server listening on $(__v_socket_prefix)SESSION,"
+    echo "starting it headless in the background if it is not running."
+    echo "SESSION defaults to $(__v_default_session)."
     echo
     echo "Options:"
     echo "  -l, --list    List known sessions and whether they are active"
@@ -41,9 +42,19 @@ function v -d "Create or attach to a named nvim server session"
   end
 
   set -l session_file (__v_session_dir)/$name
-  if test -f $session_file; and __v_restore_enabled
-    nvim --listen $socket -S $session_file
-  else
-    nvim --listen $socket
+  if not test -f "$session_file"; or not __v_restore_enabled
+    set -e session_file
   end
+
+  if not __v_server_start $socket $session_file
+    echo "v: nvim server on $socket did not come up" >&2
+    set -l log (__v_server_log $socket)
+    if test -s "$log"
+      echo "v: last output from $log:" >&2
+      tail -n 20 -- "$log" >&2
+    end
+    return 1
+  end
+
+  nvim --server $socket --remote-ui
 end

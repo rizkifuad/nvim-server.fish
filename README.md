@@ -1,16 +1,18 @@
 # nvim-server.fish
 
 Use Neovim's own server as your multiplexer instead of tmux. `v` starts a
-detached-capable `nvim --listen` server for a named session, or attaches a
-remote UI to it if it is already running.
+headless `nvim --listen` server for a named session in the background, then
+attaches a remote UI to it — or just attaches, if the server is already running.
 
 ```console
-$ v dotfiles     # no server yet -> nvim --listen /tmp/nvim.dotfiles (restores the saved session)
+$ v dotfiles     # no server yet -> headless nvim on /tmp/nvim.dotfiles, then attach a UI
 $ v dotfiles     # from any other terminal -> attaches a second UI to the same nvim
 ```
 
-Inside Neovim, `:detach` drops the UI and leaves the server running; closing
-the terminal does the same. `:qa` shuts the server down.
+The server never owns a terminal. It holds the buffers, LSP clients and jobs;
+every UI decision — size, colors, clipboard, keyboard protocol — belongs to the
+client that attached. Inside Neovim, `:detach` drops the UI and leaves the
+server running; closing the terminal does the same. `:qa` shuts the server down.
 
 ## Install
 
@@ -43,6 +45,11 @@ v [OPTIONS] [SESSION]
   `v:this_session` pointing at the file so
   [mini.sessions](https://github.com/echasnovski/mini.sessions) keeps
   autowriting it.
+- A new server is started with `--headless`, in its own session via `setsid`
+  (falling back to `nohup`), so it does not share the terminal that spawned it
+  and does not take a `SIGHUP` when that terminal closes. `v` waits for the
+  socket to accept connections before attaching, and prints the tail of the
+  server's startup log if it never does.
 
 Tab completion lists saved sessions and live servers with their state:
 
@@ -63,6 +70,11 @@ $ v --list
 Liveness is probed with `ss -lxH src <socket>`, falling back to
 `nvim --server ... --remote-expr` when `ss` is unavailable.
 
+A server started by `v` writes its stdout and stderr to `<socket>.log`, next to
+the socket. That is where a failed start, a Lua error during session restore or
+a deadly signal shows up; the file is not listed as a session because only
+sockets are.
+
 ## Configuration
 
 Set these anywhere that runs before the prompt, e.g. `config.fish`:
@@ -73,6 +85,7 @@ Set these anywhere that runs before the prompt, e.g. `config.fish`:
 | `nvim_server_socket_prefix` | `/tmp/nvim.` | Socket path prefix; the session name is appended |
 | `nvim_server_default_session` | `abc` | Session used by a bare `v` |
 | `nvim_server_restore` | `1` | Set to `0` to always start empty instead of sourcing the saved session |
+| `nvim_server_start_timeout` | `5` | Seconds to wait for a freshly started server to bind its socket |
 
 ```fish
 set -g nvim_server_default_session scratch

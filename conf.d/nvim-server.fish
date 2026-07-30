@@ -20,3 +20,7 @@ or set -g nvim_server_default_session abc
 # Restore the saved session file when starting a server for a known session
 set -q nvim_server_restore
 or set -g nvim_server_restore 1
+
+# Seconds to wait for a freshly started headless server to bind its socket
+set -q nvim_server_start_timeout
+or set -g nvim_server_start_timeout 5
