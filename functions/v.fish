@@ -23,6 +23,15 @@ function v -d "Create or attach to a named nvim server session"
     return 0
   end
 
+  # Check if stdin is a pipe/redirected
+  set -l piped 0
+  set -l temp_file
+  if not isatty stdin
+    set piped 1
+    set temp_file (mktemp /tmp/v-stdin-XXXXXX)
+    cat > $temp_file
+  end
+
   # Session names may contain spaces, so treat everything left as one name
   set -l name (__v_default_session)
   if test (count $argv) -gt 0
@@ -31,29 +40,42 @@ function v -d "Create or attach to a named nvim server session"
 
   set -l socket (__v_socket_prefix)$name
 
+  set -l server_was_alive 0
   if __v_server_is_alive $socket
-    nvim --server $socket --remote-ui
-    return $status
+    set server_was_alive 1
   end
 
-  # Socket left behind by a server that crashed or was killed
-  if test -e $socket
-    rm -f $socket
-  end
-
-  set -l session_file (__v_session_dir)/$name
-  if not test -f "$session_file"; or not __v_restore_enabled
-    set -e session_file
-  end
-
-  if not __v_server_start $socket $session_file
-    echo "v: nvim server on $socket did not come up" >&2
-    if test -s $socket.log
-      echo "v: last output from $socket.log:" >&2
-      tail -n 20 -- $socket.log >&2
+  if test $server_was_alive -eq 0
+    # Socket left behind by a server that crashed or was killed
+    if test -e $socket
+      rm -f $socket
     end
-    return 1
+
+    set -l session_file (__v_session_dir)/$name
+    if not test -f "$session_file"; or not __v_restore_enabled
+      set -e session_file
+    end
+
+    if not __v_server_start $socket $session_file
+      echo "v: nvim server on $socket did not come up" >&2
+      if test -s $socket.log
+        echo "v: last output from $socket.log:" >&2
+        tail -n 20 -- $socket.log >&2
+      end
+      if test $piped -eq 1
+        rm -f $temp_file
+      end
+      return 1
+    end
   end
 
-  nvim --server $socket --remote-ui
+  # If we have piped input, load it into the server first
+  if test $piped -eq 1
+    nvim --server $socket --remote $temp_file
+    nvim --server $socket --remote-send "<Cmd>0file<CR><Cmd>setlocal modified<CR><Cmd>filetype detect<CR>"
+    rm -f $temp_file
+    nvim --server $socket --remote-ui </dev/tty
+  else
+    nvim --server $socket --remote-ui
+  end
 end

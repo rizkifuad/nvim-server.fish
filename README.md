@@ -36,6 +36,7 @@ v [OPTIONS] [SESSION]
 - `v SESSION` attaches to `/tmp/nvim.SESSION` when a server is listening there,
   otherwise it starts one.
 - `v` with no name uses the session `abc`.
+- **Pipe Support:** Piping input (e.g., `cat file.txt | v dotfiles`) loads the data into a new unnamed buffer, marks it modified, runs filetype detection, and launches an interactive UI session seamlessly.
 - Remaining arguments are joined into one name, so `v neovim config` works
   without quoting a session name that contains spaces.
 - A socket left behind by a crashed or killed server is detected and removed,
