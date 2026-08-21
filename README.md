@@ -1,5 +1,8 @@
 # nvim-server.fish
 
+> [!WARNING]
+> This repo contains AI generated code and only intended for my personal use. Use with caution.
+
 Use Neovim's own server as your multiplexer instead of tmux. `v` starts a
 headless `nvim --listen` server for a named session in the background, then
 attaches a remote UI to it — or just attaches, if the server is already running.
